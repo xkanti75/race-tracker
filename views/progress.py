@@ -23,10 +23,9 @@ if races.empty:
     st.stop()
 
 available = [distance for distance in DISTANCES if distance in set(races["distance"])]
-with st.sidebar:
-    selected = st.multiselect("Distances to show", available, default=available)
+selected = st.multiselect("Distances to show", available, default=available)
 if not selected:
-    st.info("Choose at least one distance in the sidebar.")
+    st.info("Choose at least one distance to show.")
     st.stop()
 
 races = races[races["distance"].isin(selected)]
