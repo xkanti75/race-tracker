@@ -74,25 +74,25 @@ def optional_number(
 
 
 def ai_answer(
-    label: str, sends: str, payload: dict, ask: Callable[[dict], Answer]
+    label: str, caption: str, payload: dict, ask: Callable[[dict], Answer]
 ) -> Answer | None:
     """Show an AI button and return the answer for this payload, if there is one.
 
     The AI is called only on a click. Answers are kept for the session under the exact
-    data they were based on, so one is never shown next to data it did not see.
+    data they were based on, so one is never shown next to data it did not see. The caption
+    can include {service}, which becomes the AI service and model in use.
     """
     answers = st.session_state.setdefault("ai_answers", {})
     provider = active_provider()
-    model = f"{provider.name}|{provider.model}" if provider else ""
-    key = f"{label}|{model}|{json.dumps(payload, sort_keys=True)}"
+    service = f"{provider.name} ({provider.model})" if provider else ""
+    key = f"{label}|{service}|{json.dumps(payload, sort_keys=True)}"
     clicked = st.button(
         "Ask again" if key in answers else label,
         key=f"ai_button_{label}", icon=":material/auto_awesome:", disabled=provider is None,
+        help=f"Uses {service} and your API credit." if provider else None,
     )
     if provider:
-        st.caption(
-            f"Sends {sends} to {provider.name} ({provider.model}). Each click uses your API credit."
-        )
+        st.caption(caption.format(service=service))
     else:
         st.caption(
             "To use AI, add a Claude, OpenAI or Grok API key to the .env file. The README "

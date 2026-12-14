@@ -54,7 +54,7 @@ races = races[races["distance"].isin(selected)]
 payload = race_payload(races, get_profile(), date.today())
 analysis = ai_answer(
     "Analyze my races",
-    f"{len(races)} race{'' if len(races) == 1 else 's'}, your notes, age, weekly mileage and goals",
+    "Send your race times, notes, age, weekly mileage and goals for AI analysis",
     payload,
     analyze_races,
 )

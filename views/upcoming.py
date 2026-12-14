@@ -65,8 +65,8 @@ def suggestion_card(suggestion: Suggestion) -> None:
 def ai_advice(candidates: list[Suggestion], profile: dict) -> None:
     advice = ai_answer(
         "Get AI advice",
-        f"the top {len(candidates)} matching events, your PRs, age, weekly mileage, goals and "
-        "preferences",
+        f"Sends the top {len(candidates)} matching events, your PRs, age, weekly mileage, goals and "
+        "preferences to {service}. Each click uses your API credit.",
         event_payload(candidates, profile, date.today()),
         advise_events,
     )

@@ -233,7 +233,7 @@ Keep your key private. Put it only in `.env`, which Git ignores, and never in `.
 
 ### Switch between services
 
-If more than one key is filled in, the app uses the first one in `.env`. To switch, move the one you want to the top, or put `#` in front of the others, then refresh the page. The text under each AI button shows which service and model it will use.
+If more than one key is filled in, the app uses the first one in `.env`. To switch, move the one you want to the top, or put `#` in front of the others, then refresh the page. Hover over an AI button to see which service and model it will use.
 
 ### Choose a model
 
