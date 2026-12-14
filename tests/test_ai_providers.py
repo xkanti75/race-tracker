@@ -1,6 +1,7 @@
 """Runs the real client libraries against a local stand-in server. No key or cost."""
 
 import json
+import re
 import threading
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -128,6 +129,16 @@ def test_model_can_be_changed(write_env):
     assert active_provider().model == "grok-4.7"
     write_env("XAI_API_KEY=a\nGROK_MODEL=other\nOPENAI_MODEL=unused\n")
     assert active_provider().model == "other"
+
+
+def test_template_works_as_shipped(write_env):
+    template = (config.PROJECT_DIR / ".env.example").read_text()
+    write_env(template)
+    assert active_provider() is None
+    for provider in PROVIDERS:
+        write_env(template.replace(f"{provider.key_name}=", f"{provider.key_name}=a"))
+        assert active_provider() == provider and provider.model == provider.default_model
+        assert re.search(rf"# +{re.escape(provider.default_model)} .*\(DEFAULT\)", template)
 
 
 def test_grok_key_goes_only_to_xai():

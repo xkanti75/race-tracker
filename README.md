@@ -173,9 +173,7 @@ All of these are optional. The app runs without them, with the AI buttons turned
 | `ANTHROPIC_API_KEY` | Uses Claude for the AI buttons | None |
 | `OPENAI_API_KEY` | Uses OpenAI for the AI buttons | None |
 | `XAI_API_KEY` | Uses Grok for the AI buttons | None |
-| `CLAUDE_MODEL` | Claude model | `claude-opus-5-5` |
-| `OPENAI_MODEL` | OpenAI model | `gpt-6.1-terra` |
-| `GROK_MODEL` | Grok model | `grok-4.7` |
+| `CLAUDE_MODEL`, `OPENAI_MODEL`, `GROK_MODEL` | Model for each service | See [Choose a model](#choose-a-model) |
 | `RACE_TRACKER_DATA_DIR` | Folder holding the two CSV files and `profile.json` | `data/` in this project |
 
 To set them, copy the template and edit the new `.env` file:
@@ -198,9 +196,21 @@ Fill in one key in `.env`:
 
 API use is normally billed separately from a Claude, ChatGPT or Grok subscription.
 
-If more than one key is filled in, the app uses the first one in the file. To switch, move the line you want to the top and reload the page. The text under each AI button shows which service and model it will use.
+If more than one key is filled in, the app uses the first one in the file. To switch, move the one you want to the top, or put `#` in front of the others, then reload the page. The text under each AI button shows which service and model it will use.
 
 Keys set in your terminal are used only if `.env` has none. For every other variable, the terminal value is used first.
+
+### Choose a model
+
+Leave the model lines in `.env` blank to use the defaults. To choose another, put its name on the line for your service, for example `CLAUDE_MODEL=claude-sonnet-5-5`.
+
+| Service | Setting | Default | Other options |
+| --- | --- | --- | --- |
+| Claude | `CLAUDE_MODEL` | `claude-opus-5-5` | `claude-sonnet-5-5` (costs less), `claude-haiku-5-5` (cheapest) |
+| OpenAI | `OPENAI_MODEL` | `gpt-6.1-terra` | `gpt-6.3-astra` (most capable), `gpt-6.2-sol` (everyday), `gpt-6-luna` (cheapest) |
+| Grok | `GROK_MODEL` | `grok-4.7` | `grok-4.6` (previous version) |
+
+Other model names from the same service may work too, if they support structured outputs. If your account cannot use a model, the app tells you.
 
 ### What the AI buttons send
 
