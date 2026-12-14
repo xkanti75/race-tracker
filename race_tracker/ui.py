@@ -7,7 +7,7 @@ from typing import TypeVar
 
 import streamlit as st
 
-from race_tracker.ai import AIError, ai_model, has_api_key
+from race_tracker.ai import AIError, ai_model, is_signed_in
 from race_tracker.config import EVENTS_PATH, PROFILE_PATH, RACES_PATH
 from race_tracker.data_loader import LoadResult, load_events, load_races
 from race_tracker.formatting import escape_markdown
@@ -78,23 +78,23 @@ def ai_answer(
 ) -> Answer | None:
     """Show an AI button and return the answer for this payload, if there is one.
 
-    OpenAI is called only on a click. Answers are kept for the session under the exact
+    Claude is called only on a click. Answers are kept for the session under the exact
     data they were based on, so one is never shown next to data it did not see.
     """
     answers = st.session_state.setdefault("ai_answers", {})
     key = f"{label}|{ai_model()}|{json.dumps(payload, sort_keys=True)}"
-    ready = has_api_key()
+    ready = is_signed_in()
     clicked = st.button(
         "Ask again" if key in answers else label,
         key=f"ai_button_{label}", icon=":material/auto_awesome:", disabled=not ready,
     )
     if ready:
-        st.caption(f"Sends {sends} to OpenAI. Each click uses your API credit.")
+        st.caption(f"Sends {sends} to Claude. Each click uses your API credit.")
     else:
-        st.caption("To use AI, add OPENAI_API_KEY to the .env file. The README explains how.")
+        st.caption("To use AI, sign in to the Claude API or add ANTHROPIC_API_KEY to the .env file. The README explains how.")
     if clicked:
         try:
-            with st.spinner("Asking OpenAI..."):
+            with st.spinner("Asking Claude..."):
                 answers[key] = ask(payload)
         except AIError as error:
             st.warning(str(error), icon=":material/warning:")

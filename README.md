@@ -4,9 +4,9 @@
 
 Race Tracker is a personal running race log and event advisor. It reads your past results and a list of upcoming races from CSV files, then shows your personal records (PRs), tracks your progress and suggests races that fit your goals.
 
-It runs on your own computer and is designed for one runner. Suggestions and insights come from simple rules, so it works without any accounts. If you add an OpenAI API key, two optional buttons give you AI analysis and advice as well. The repo includes made-up sample data, so every page has something to show on first run.
+It runs on your own computer and is designed for one runner. Suggestions and insights come from simple rules, so it works without any accounts. If you connect a Claude API account, two optional buttons give you AI analysis and advice as well. The repo includes made-up sample data, so every page has something to show on first run.
 
-Built with Python 3.12, [Streamlit](https://streamlit.io/), pandas, NumPy, Plotly and the OpenAI API, and managed with [uv](https://docs.astral.sh/uv/).
+Built with Python 3.12, [Streamlit](https://streamlit.io/), pandas, NumPy, Plotly and the Claude API, and managed with [uv](https://docs.astral.sh/uv/).
 
 ## Features
 
@@ -55,7 +55,7 @@ race-tracker/
 │   ├── profile.py           # Profile storage, validation and computed values
 │   ├── metrics.py           # PRs, predictions and insights
 │   ├── suggestions.py       # Event filters and scoring
-│   ├── ai.py                # Optional OpenAI analysis and advice
+│   ├── ai.py                # Optional Claude analysis and advice
 │   ├── charts.py            # Plotly charts
 │   ├── formatting.py        # Time, pace and date formatting
 │   └── ui.py                # Shared Streamlit helpers
@@ -169,8 +169,8 @@ All of these are optional. The app runs without them, with the AI buttons turned
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | Turns on the AI buttons | None |
-| `OPENAI_MODEL` | OpenAI model to use | `gpt-6.1-terra` |
+| `ANTHROPIC_API_KEY` | Turns on the AI buttons. Not needed if you sign in with `ant` (see below) | None |
+| `RACE_TRACKER_MODEL` | Claude model to use | `claude-opus-5-5` |
 | `RACE_TRACKER_DATA_DIR` | Folder holding the two CSV files and `profile.json` | `data/` in this project |
 
 To set them, copy the template and edit the new `.env` file:
@@ -180,23 +180,38 @@ cp .env.example .env
 ```
 
 ```text
-OPENAI_API_KEY=your-key-here
+ANTHROPIC_API_KEY=your-key-here
 ```
 
-Create a key at [platform.openai.com/api-keys](https://platform.openai.com/api-keys). API use is normally billed separately from a ChatGPT plan. Git ignores `.env`, so your key stays out of the repo.
+Git ignores `.env`, so your key stays out of the repo.
 
 A new key works the next time you load a page. Restart the app after changing `RACE_TRACKER_DATA_DIR`. If a variable is also set in your terminal, that value is used instead of the one in `.env`.
 
+### Connect a Claude API account
+
+The AI buttons use the Claude API, which has its own account and billing at [platform.claude.com](https://platform.claude.com). A claude.ai or Claude Code sign-in does not work here. Choose one:
+
+- **Sign in with your browser (macOS):** no key needed.
+
+  ```bash
+  brew install anthropics/tap/ant
+  ant auth login
+  ```
+
+  On other systems, see the [`ant` install guide](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
+
+- **Use an API key:** create one at [platform.claude.com/keys/api-keys](https://platform.claude.com/keys/api-keys) and put it in `.env`. If you have both, the key is used.
+
 ### What the AI buttons send
 
-Nothing goes to OpenAI until you click a button. Each click is one request, and the answer is kept until you reload the browser page.
+Nothing goes to Claude until you click a button. Each click is one request, and the answer is kept until you reload the browser page.
 
-| Button | Sent to OpenAI |
+| Button | Sent to Claude |
 | --- | --- |
 | Analyze my races | The races shown, including your notes, plus your age, weekly mileage and goal times |
 | Get AI advice | Up to eight matching events and your PRs at those distances, plus your age, weekly mileage, goal times, and preferred distances and states |
 
-Your name, date of birth, sex, height, weight and heart rate are never sent. The app asks OpenAI not to store the responses for later retrieval.
+Your name, date of birth, sex, height, weight and heart rate are never sent.
 
 ## Run the app
 
@@ -208,7 +223,7 @@ The app opens at <http://localhost:8501>. If Streamlit asks for an email address
 
 After editing a CSV file, choose **Reload data** in the sidebar.
 
-To run the tests, which never call OpenAI:
+To run the tests, which never call Claude:
 
 ```bash
 uv run pytest

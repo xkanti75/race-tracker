@@ -53,7 +53,7 @@ EVENT_COLUMNS = [
 MIN_PACE_PER_MILE = 4 * 60
 MAX_PACE_PER_MILE = 30 * 60
 
-DEFAULT_AI_MODEL = "gpt-6.1-terra"
+DEFAULT_AI_MODEL = "claude-opus-5-5"
 
 SEXES = ["Female", "Male", "Non-binary", "Prefer not to say"]
 UNITS = ["miles", "kilometers"]

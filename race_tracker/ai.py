@@ -1,4 +1,4 @@
-"""Optional AI analysis and advice from the OpenAI API.
+"""Optional AI analysis and advice from the Claude API.
 
 The app does the math and the filtering. The model receives finished numbers with
 numbered races or events, and refers back to them by number, so it cannot add a race
@@ -9,7 +9,7 @@ import json
 from datetime import date
 from typing import TypeVar
 
-import openai
+import anthropic
 import pandas as pd
 from pydantic import BaseModel, ValidationError
 
@@ -72,12 +72,24 @@ class AIError(Exception):
     """An AI request failed. The message is safe to show to the user."""
 
 
-def has_api_key() -> bool:
-    return bool(setting("OPENAI_API_KEY"))
+def _client() -> anthropic.Anthropic:
+    """Use the key from the environment or .env, or else an `ant auth login` sign-in."""
+    return anthropic.Anthropic(
+        api_key=setting("ANTHROPIC_API_KEY") or None, timeout=120, max_retries=1
+    )
+
+
+def is_signed_in() -> bool:
+    """Whether there is a credential to try. This does not contact the API."""
+    try:
+        with _client() as client:
+            return bool(client.api_key or client.auth_token or client.credentials)
+    except anthropic.AnthropicError:
+        return False
 
 
 def ai_model() -> str:
-    return setting("OPENAI_MODEL", DEFAULT_AI_MODEL)
+    return setting("RACE_TRACKER_MODEL", DEFAULT_AI_MODEL)
 
 
 # --- What is sent ------------------------------------------------------------
@@ -157,49 +169,53 @@ def event_payload(candidates: list[Suggestion], profile: dict, today: date) -> d
 
 
 def _ask(
-    instructions: str, payload: dict, answer_type: type[Answer], client: openai.OpenAI | None
+    instructions: str, payload: dict, answer_type: type[Answer], client: anthropic.Anthropic | None
 ) -> Answer:
     model = ai_model()
     try:
-        client = client or openai.OpenAI(
-            api_key=setting("OPENAI_API_KEY"), timeout=90, max_retries=1
-        )
-        response = client.responses.parse(
+        response = (client or _client()).messages.parse(
             model=model,
-            instructions=instructions,
-            input=json.dumps(payload),
-            text_format=answer_type,
-            max_output_tokens=8000,  # caps the cost, and includes the model's reasoning
-            store=False,
+            max_tokens=8000,  # caps the cost, and includes the model's thinking
+            system=instructions,
+            messages=[{"role": "user", "content": json.dumps(payload)}],
+            output_config={"effort": "medium"},
+            output_format=answer_type,
         )
-    # Raw API messages are not shown, because some include part of the key.
-    except openai.AuthenticationError:
-        raise AIError("OpenAI did not accept the API key. Check OPENAI_API_KEY.") from None
-    except openai.RateLimitError:
+    # Raw API messages are not shown, because they can include account details.
+    except (anthropic.AuthenticationError, anthropic.CredentialsError):
         raise AIError(
-            "OpenAI turned the request down. Your account may be out of credit or sending "
-            "requests too quickly."
+            "Claude did not accept your sign-in. Check ANTHROPIC_API_KEY in .env, or run "
+            "ant auth login again."
         ) from None
-    except (openai.NotFoundError, openai.PermissionDeniedError):
+    except anthropic.RateLimitError:
+        raise AIError("Claude is getting too many requests. Try again in a minute.") from None
+    except (anthropic.NotFoundError, anthropic.PermissionDeniedError):
         raise AIError(
-            f"Your API key cannot use the model {model}. Set OPENAI_MODEL to a different one."
+            f"Your account cannot use the model {model}. Set RACE_TRACKER_MODEL to a different one."
         ) from None
-    except openai.APIConnectionError:  # includes timeouts
-        raise AIError("Could not reach OpenAI. Check your connection and try again.") from None
-    except openai.OpenAIError:
-        raise AIError("OpenAI could not complete the request. Try again in a minute.") from None
+    except anthropic.BadRequestError as error:
+        if "credit balance" in str(error).lower():
+            raise AIError(
+                "Your Claude API account is out of credit. Add some under Billing at "
+                "platform.claude.com."
+            ) from None
+        raise AIError("Claude could not accept the request.") from None
+    except anthropic.APIConnectionError:  # includes timeouts
+        raise AIError("Could not reach Claude. Check your connection and try again.") from None
+    except anthropic.AnthropicError:
+        raise AIError("Claude could not complete the request. Try again in a minute.") from None
     except ValidationError:
         raise AIError("The AI answer was incomplete. Try again.") from None
-    if response.output_parsed is None:
+    if response.stop_reason == "refusal" or response.parsed_output is None:
         raise AIError("The AI did not give a usable answer. Try again.")
-    return response.output_parsed
+    return response.parsed_output
 
 
-def analyze_races(payload: dict, client: openai.OpenAI | None = None) -> RaceAnalysis:
+def analyze_races(payload: dict, client: anthropic.Anthropic | None = None) -> RaceAnalysis:
     return _ask(_ANALYSIS_PROMPT, payload, RaceAnalysis, client)
 
 
-def advise_events(payload: dict, client: openai.OpenAI | None = None) -> EventAdvice:
+def advise_events(payload: dict, client: anthropic.Anthropic | None = None) -> EventAdvice:
     """Ask for advice, then drop any pick that repeats or is not one of the events sent."""
     advice = _ask(_ADVICE_PROMPT, payload, EventAdvice, client)
     known = {event["event_id"] for event in payload["events"]}

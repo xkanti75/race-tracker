@@ -1,10 +1,11 @@
 """AI tests use a fake client, so they need no key and cost nothing."""
 
 import json
+import os
 from types import SimpleNamespace
 
+import anthropic
 import httpx2
-import openai
 import pytest
 
 from race_tracker import ai, config
@@ -23,21 +24,21 @@ PROFILE = {
 }
 
 
-def fake_client(answer=None, error=None):
+def fake_client(answer=None, error=None, stop_reason="end_turn"):
     calls = []
 
     def parse(**request):
         calls.append(request)
         if error:
             raise error
-        return SimpleNamespace(output_parsed=answer)
+        return SimpleNamespace(parsed_output=answer, stop_reason=stop_reason)
 
-    return SimpleNamespace(responses=SimpleNamespace(parse=parse), calls=calls)
+    return SimpleNamespace(messages=SimpleNamespace(parse=parse), calls=calls)
 
 
-def status_error(kind, status):
+def status_error(kind, status, message="Invalid key sk-secret"):
     response = httpx2.Response(status, request=httpx2.Request("POST", "https://example.com"))
-    return kind("Incorrect key sk-secret", response=response, body=None)
+    return kind(message, response=response, body=None)
 
 
 @pytest.fixture
@@ -62,12 +63,12 @@ def test_event_payload_uses_app_numbers(two_events):
     assert first["current_pr"] == "25:00" and second["fee_usd"] is None
 
 
-def test_request_is_not_stored(races):
+def test_request_and_answer(races):
     answer = RaceAnalysis(summary="s", patterns=[], next_step="n")
     client = fake_client(answer)
     assert analyze_races(race_payload(races({}), PROFILE, TODAY), client) is answer
     [request] = client.calls
-    assert request["store"] is False and request["text_format"] is RaceAnalysis
+    assert request["model"] == ai.ai_model() and request["output_format"] is RaceAnalysis
 
 
 def test_unknown_and_repeated_picks_are_dropped(two_events):
@@ -86,11 +87,13 @@ def test_race_names_ignore_unknown_ids(races):
 @pytest.mark.parametrize(
     ("error", "message"),
     [
-        (status_error(openai.AuthenticationError, 401), "did not accept the API key"),
-        (status_error(openai.RateLimitError, 429), "out of credit"),
-        (status_error(openai.NotFoundError, 404), "OPENAI_MODEL"),
-        (status_error(openai.InternalServerError, 500), "could not complete"),
-        (openai.APITimeoutError(request=httpx2.Request("POST", "https://example.com")), "Could not reach"),
+        (status_error(anthropic.AuthenticationError, 401), "did not accept your sign-in"),
+        (status_error(anthropic.RateLimitError, 429), "too many requests"),
+        (status_error(anthropic.NotFoundError, 404), "RACE_TRACKER_MODEL"),
+        (status_error(anthropic.BadRequestError, 400, "Your credit balance is too low"), "out of credit"),
+        (status_error(anthropic.BadRequestError, 400), "could not accept the request"),
+        (status_error(anthropic.InternalServerError, 500), "could not complete"),
+        (anthropic.APITimeoutError(request=httpx2.Request("POST", "https://example.com")), "Could not reach"),
         (None, "usable answer"),
     ],
 )
@@ -100,13 +103,21 @@ def test_errors_are_friendly_and_hide_the_key(two_events, error, message):
     assert "sk-secret" not in str(caught.value)
 
 
-def test_settings_come_from_environment_then_dotenv(tmp_path, monkeypatch):
+def test_refusal_is_not_shown_as_an_answer(two_events):
+    answer = EventAdvice(summary="s", picks=[EventPick(event_id=1, why="w", watch_out="o")])
+    with pytest.raises(AIError, match="usable answer"):
+        advise_events(two_events, fake_client(answer, stop_reason="refusal"))
+
+
+def test_credentials_come_from_environment_then_dotenv_then_sign_in(tmp_path, monkeypatch):
+    for name in list(os.environ):
+        if name.startswith("ANTHROPIC_") or name == "RACE_TRACKER_MODEL":
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path / "anthropic"))
     monkeypatch.setattr(config, "ENV_PATH", tmp_path / ".env")
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.delenv("OPENAI_MODEL", raising=False)
-    assert not ai.has_api_key() and ai.ai_model() == config.DEFAULT_AI_MODEL
-    (tmp_path / ".env").write_text("OPENAI_API_KEY=from-file\nOPENAI_MODEL=\n")
-    assert config.setting("OPENAI_API_KEY") == "from-file"
+    assert not ai.is_signed_in() and ai.ai_model() == config.DEFAULT_AI_MODEL
+    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=from-file\nRACE_TRACKER_MODEL=\n")
+    assert ai.is_signed_in() and config.setting("ANTHROPIC_API_KEY") == "from-file"
     assert ai.ai_model() == config.DEFAULT_AI_MODEL
-    monkeypatch.setenv("OPENAI_API_KEY", "from-shell")
-    assert config.setting("OPENAI_API_KEY") == "from-shell"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "from-shell")
+    assert config.setting("ANTHROPIC_API_KEY") == "from-shell"
