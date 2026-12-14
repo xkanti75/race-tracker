@@ -4,9 +4,9 @@
 
 Race Tracker is a personal running race log and event advisor. It reads your past results and a list of upcoming races from CSV files, then shows your personal records (PRs), tracks your progress and suggests races that fit your goals.
 
-It runs on your own computer and is designed for one runner. Suggestions and insights come from simple rules, so it works without any accounts. If you connect a Claude API account, two optional buttons give you AI analysis and advice as well. The repo includes made-up sample data, so every page has something to show on first run.
+It runs on your own computer and is designed for one runner. Suggestions and insights come from simple rules, so it works without any accounts. If you add an API key for Claude, OpenAI or Grok, two optional buttons give you AI analysis and advice as well. The repo includes made-up sample data, so every page has something to show on first run.
 
-Built with Python 3.12, [Streamlit](https://streamlit.io/), pandas, NumPy, Plotly and the Claude API, and managed with [uv](https://docs.astral.sh/uv/).
+Built with Python 3.12, [Streamlit](https://streamlit.io/), pandas, NumPy and Plotly, and managed with [uv](https://docs.astral.sh/uv/).
 
 ## Features
 
@@ -55,7 +55,8 @@ race-tracker/
 │   ├── profile.py           # Profile storage, validation and computed values
 │   ├── metrics.py           # PRs, predictions and insights
 │   ├── suggestions.py       # Event filters and scoring
-│   ├── ai.py                # Optional Claude analysis and advice
+│   ├── ai.py                # Optional AI analysis and advice
+│   ├── ai_providers.py      # Claude, OpenAI and Grok connections
 │   ├── charts.py            # Plotly charts
 │   ├── formatting.py        # Time, pace and date formatting
 │   └── ui.py                # Shared Streamlit helpers
@@ -169,8 +170,12 @@ All of these are optional. The app runs without them, with the AI buttons turned
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | Turns on the AI buttons. Not needed if you sign in with `ant` (see below) | None |
-| `RACE_TRACKER_MODEL` | Claude model to use | `claude-opus-5-5` |
+| `ANTHROPIC_API_KEY` | Uses Claude for the AI buttons | None |
+| `OPENAI_API_KEY` | Uses OpenAI for the AI buttons | None |
+| `XAI_API_KEY` | Uses Grok for the AI buttons | None |
+| `CLAUDE_MODEL` | Claude model | `claude-opus-5-5` |
+| `OPENAI_MODEL` | OpenAI model | `gpt-6.1-terra` |
+| `GROK_MODEL` | Grok model | `grok-4.7` |
 | `RACE_TRACKER_DATA_DIR` | Folder holding the two CSV files and `profile.json` | `data/` in this project |
 
 To set them, copy the template and edit the new `.env` file:
@@ -179,34 +184,29 @@ To set them, copy the template and edit the new `.env` file:
 cp .env.example .env
 ```
 
-```text
-ANTHROPIC_API_KEY=your-key-here
-```
+Git ignores `.env`, so your keys stay out of the repo. Restart the app after changing `RACE_TRACKER_DATA_DIR`.
 
-Git ignores `.env`, so your key stays out of the repo.
+### Choose an AI service
 
-A new key works the next time you load a page. Restart the app after changing `RACE_TRACKER_DATA_DIR`. If a variable is also set in your terminal, that value is used instead of the one in `.env`.
+Fill in one key in `.env`:
 
-### Connect a Claude API account
+| Service | Line in `.env` | Create a key |
+| --- | --- | --- |
+| Claude | `ANTHROPIC_API_KEY=your-key` | [platform.claude.com](https://platform.claude.com/keys/api-keys) |
+| OpenAI | `OPENAI_API_KEY=your-key` | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Grok | `XAI_API_KEY=your-key` | [console.x.ai](https://console.x.ai) |
 
-The AI buttons use the Claude API, which has its own account and billing at [platform.claude.com](https://platform.claude.com). A claude.ai or Claude Code sign-in does not work here. Choose one:
+API use is normally billed separately from a Claude, ChatGPT or Grok subscription.
 
-- **Sign in with your browser (macOS):** no key needed.
+If more than one key is filled in, the app uses the first one in the file. To switch, move the line you want to the top and reload the page. The text under each AI button shows which service and model it will use.
 
-  ```bash
-  brew install anthropics/tap/ant
-  ant auth login
-  ```
-
-  On other systems, see the [`ant` install guide](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
-
-- **Use an API key:** create one at [platform.claude.com/keys/api-keys](https://platform.claude.com/keys/api-keys) and put it in `.env`. If you have both, the key is used.
+Keys set in your terminal are used only if `.env` has none. For every other variable, the terminal value is used first.
 
 ### What the AI buttons send
 
-Nothing goes to Claude until you click a button. Each click is one request, and the answer is kept until you reload the browser page.
+Nothing is sent until you click a button. Each click is one request, and the answer is kept until you reload the browser page.
 
-| Button | Sent to Claude |
+| Button | Sent to the AI service |
 | --- | --- |
 | Analyze my races | The races shown, including your notes, plus your age, weekly mileage and goal times |
 | Get AI advice | Up to eight matching events and your PRs at those distances, plus your age, weekly mileage, goal times, and preferred distances and states |
@@ -223,7 +223,7 @@ The app opens at <http://localhost:8501>. If Streamlit asks for an email address
 
 After editing a CSV file, choose **Reload data** in the sidebar.
 
-To run the tests, which never call Claude:
+To run the tests, which never call a real AI service:
 
 ```bash
 uv run pytest

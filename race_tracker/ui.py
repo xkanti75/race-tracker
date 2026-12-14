@@ -7,7 +7,7 @@ from typing import TypeVar
 
 import streamlit as st
 
-from race_tracker.ai import AIError, ai_model, is_signed_in
+from race_tracker.ai_providers import AIError, active_provider
 from race_tracker.config import EVENTS_PATH, PROFILE_PATH, RACES_PATH
 from race_tracker.data_loader import LoadResult, load_events, load_races
 from race_tracker.formatting import escape_markdown
@@ -78,23 +78,29 @@ def ai_answer(
 ) -> Answer | None:
     """Show an AI button and return the answer for this payload, if there is one.
 
-    Claude is called only on a click. Answers are kept for the session under the exact
+    The AI is called only on a click. Answers are kept for the session under the exact
     data they were based on, so one is never shown next to data it did not see.
     """
     answers = st.session_state.setdefault("ai_answers", {})
-    key = f"{label}|{ai_model()}|{json.dumps(payload, sort_keys=True)}"
-    ready = is_signed_in()
+    provider = active_provider()
+    model = f"{provider.name}|{provider.model}" if provider else ""
+    key = f"{label}|{model}|{json.dumps(payload, sort_keys=True)}"
     clicked = st.button(
         "Ask again" if key in answers else label,
-        key=f"ai_button_{label}", icon=":material/auto_awesome:", disabled=not ready,
+        key=f"ai_button_{label}", icon=":material/auto_awesome:", disabled=provider is None,
     )
-    if ready:
-        st.caption(f"Sends {sends} to Claude. Each click uses your API credit.")
+    if provider:
+        st.caption(
+            f"Sends {sends} to {provider.name} ({provider.model}). Each click uses your API credit."
+        )
     else:
-        st.caption("To use AI, sign in to the Claude API or add ANTHROPIC_API_KEY to the .env file. The README explains how.")
+        st.caption(
+            "To use AI, add a Claude, OpenAI or Grok API key to the .env file. The README "
+            "explains how."
+        )
     if clicked:
         try:
-            with st.spinner("Asking Claude..."):
+            with st.spinner(f"Asking {provider.name}..."):
                 answers[key] = ask(payload)
         except AIError as error:
             st.warning(str(error), icon=":material/warning:")

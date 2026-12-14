@@ -13,7 +13,7 @@ from race_tracker.ui import get_profile, optional_number
 st.title("Profile")
 st.caption(
     "Your profile is stored only on this computer, in profile.json. If you use the AI buttons on "
-    "other pages, your age, weekly mileage, goals and race preferences are sent to Claude. Your "
+    "other pages, your age, weekly mileage, goals and race preferences are sent to the AI service you set up. Your "
     "name, date of birth, sex, height, weight and heart rate are never sent."
 )
 
