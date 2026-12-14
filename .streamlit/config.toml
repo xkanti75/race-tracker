@@ -8,3 +8,7 @@ textColor = "#191919"
 [browser]
 # The profile holds personal data, so nothing is sent to Streamlit.
 gatherUsageStats = false
+
+[server]
+# Only this computer can open the app, so nobody else on the network can use your API key.
+address = "localhost"

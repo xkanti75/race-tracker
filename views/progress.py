@@ -4,17 +4,19 @@ from datetime import date
 
 import streamlit as st
 
+from race_tracker.ai import analyze_races, race_names, race_payload
 from race_tracker.charts import course_bars, pace_over_time, temperature_bars
 from race_tracker.config import DISTANCES
-from race_tracker.formatting import format_pace
+from race_tracker.formatting import escape_markdown, format_pace, join_words
 from race_tracker.metrics import insights, pace_by_course, pace_by_temperature, personal_records
-from race_tracker.ui import get_profile, get_races, show_load_messages
+from race_tracker.ui import ai_answer, get_profile, get_races, show_load_messages
 
 CHART = {"theme": None, "config": {"displayModeBar": False}}
 
 st.title("Progress")
 
-units = get_profile()["units"]
+profile = get_profile()
+units = profile["units"]
 result = get_races()
 show_load_messages(result)
 races = result.df
@@ -37,6 +39,26 @@ st.info(
     else "Race a distance more than once to see how your pace is changing.",
     icon=":material/lightbulb:",
 )
+
+analysis_payload = race_payload(races, profile, date.today())
+analysis = ai_answer(
+    "Analyze my races",
+    "the races shown, your notes, age, weekly mileage and goals",
+    analysis_payload,
+    analyze_races,
+)
+if analysis:
+    with st.container(border=True):
+        st.markdown(f"**AI analysis**  \n{escape_markdown(analysis.summary)}")
+        for pattern in analysis.patterns:
+            st.markdown(
+                f"- **{escape_markdown(pattern.title)}:** {escape_markdown(pattern.detail)}"
+            )
+            sources = race_names(pattern, analysis_payload)
+            if sources:
+                st.caption(f"Based on {escape_markdown(join_words(sources))}")
+        st.markdown(f"**Try next:** {escape_markdown(analysis.next_step)}")
+        st.caption("Written by AI, so check it against your own experience.")
 
 st.subheader("Pace over time")
 st.plotly_chart(pace_over_time(races, personal_records(races, date.today()), units), **CHART)

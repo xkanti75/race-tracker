@@ -1,13 +1,19 @@
 """Streamlit helpers shared by the pages."""
 
+import json
+from collections.abc import Callable
 from datetime import date
+from typing import TypeVar
 
 import streamlit as st
 
+from race_tracker.ai import AIError, ai_model, has_api_key
 from race_tracker.config import EVENTS_PATH, PROFILE_PATH, RACES_PATH
 from race_tracker.data_loader import LoadResult, load_events, load_races
 from race_tracker.formatting import escape_markdown
 from race_tracker.profile import load_profile
+
+Answer = TypeVar("Answer")
 
 
 # `today` is part of the cache key because validation depends on it.
@@ -65,3 +71,31 @@ def optional_number(
     if key not in st.session_state:
         st.session_state[key] = None if default is None else cast(default)
     return container.number_input(label, value=None, min_value=cast(0), key=key, **options)
+
+
+def ai_answer(
+    label: str, sends: str, payload: dict, ask: Callable[[dict], Answer]
+) -> Answer | None:
+    """Show an AI button and return the answer for this payload, if there is one.
+
+    OpenAI is called only on a click. Answers are kept for the session under the exact
+    data they were based on, so one is never shown next to data it did not see.
+    """
+    answers = st.session_state.setdefault("ai_answers", {})
+    key = f"{label}|{ai_model()}|{json.dumps(payload, sort_keys=True)}"
+    ready = has_api_key()
+    clicked = st.button(
+        "Ask again" if key in answers else label,
+        key=f"ai_button_{label}", icon=":material/auto_awesome:", disabled=not ready,
+    )
+    if ready:
+        st.caption(f"Sends {sends} to OpenAI. Each click uses your API credit.")
+    else:
+        st.caption("To use AI, add OPENAI_API_KEY to the .env file. The README explains how.")
+    if clicked:
+        try:
+            with st.spinner("Asking OpenAI..."):
+                answers[key] = ask(payload)
+        except AIError as error:
+            st.warning(str(error), icon=":material/warning:")
+    return answers.get(key)

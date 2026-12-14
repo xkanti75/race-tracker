@@ -11,7 +11,11 @@ from race_tracker.profile import (
 from race_tracker.ui import get_profile, optional_number
 
 st.title("Profile")
-st.caption("Your profile is stored only on this computer, in data/profile.json.")
+st.caption(
+    "Your profile is stored only on this computer, in profile.json. If you use the AI buttons on "
+    "other pages, your age, weekly mileage, goals and race preferences are sent to OpenAI. Your "
+    "name, date of birth, sex, height, weight and heart rate are never sent."
+)
 
 today = date.today()
 profile = get_profile()

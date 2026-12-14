@@ -3,9 +3,21 @@
 import os
 from pathlib import Path
 
-DATA_DIR = Path(
-    os.environ.get("RACE_TRACKER_DATA_DIR", Path(__file__).resolve().parent.parent / "data")
-)
+from dotenv import dotenv_values
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+ENV_PATH = PROJECT_DIR / ".env"
+
+
+def setting(name: str, default: str = "") -> str:
+    """Read a setting from the environment, then .env. Blank counts as not set.
+
+    .env is read on every call, so a new key works without restarting the app.
+    """
+    return os.environ.get(name) or dotenv_values(ENV_PATH).get(name) or default
+
+
+DATA_DIR = Path(setting("RACE_TRACKER_DATA_DIR", str(PROJECT_DIR / "data"))).expanduser()
 RACES_PATH = DATA_DIR / "my_races.csv"
 EVENTS_PATH = DATA_DIR / "upcoming_events.csv"
 PROFILE_PATH = DATA_DIR / "profile.json"
@@ -40,6 +52,8 @@ EVENT_COLUMNS = [
 # such as a half marathon entered as 1:45 and read as 1 minute 45 seconds.
 MIN_PACE_PER_MILE = 4 * 60
 MAX_PACE_PER_MILE = 30 * 60
+
+DEFAULT_AI_MODEL = "gpt-6.1-terra"
 
 SEXES = ["Female", "Male", "Non-binary", "Prefer not to say"]
 UNITS = ["miles", "kilometers"]

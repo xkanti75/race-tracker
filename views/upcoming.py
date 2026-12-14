@@ -6,12 +6,13 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+from race_tracker.ai import advise_events, event_payload
 from race_tracker.config import DISTANCES
 from race_tracker.formatting import escape_markdown, format_date, format_time
 from race_tracker.metrics import personal_records
 from race_tracker.suggestions import Suggestion, filter_events, suggest_events, visible_events
 from race_tracker.ui import (
-    get_events, get_profile, get_races, optional_number, show_load_messages,
+    ai_answer, get_events, get_profile, get_races, optional_number, show_load_messages,
 )
 
 # Dark text on a light tint, so the label is readable and never color alone.
@@ -59,6 +60,27 @@ def suggestion_card(suggestion: Suggestion) -> None:
             type="primary", width="stretch", disabled=not has_link,
             help=None if has_link else "This event has no valid link in the CSV file.",
         )
+
+
+def ai_advice(candidates: list[Suggestion], profile: dict) -> None:
+    advice = ai_answer(
+        "Get AI advice",
+        f"the top {len(candidates)} matching events, your PRs, age, weekly mileage, goals and "
+        "preferences",
+        event_payload(candidates, profile, date.today()),
+        advise_events,
+    )
+    if not advice:
+        return
+    with st.container(border=True):
+        st.markdown(f"**AI advice**  \n{escape_markdown(advice.summary)}")
+        for pick in advice.picks:
+            event = candidates[pick.event_id - 1].event
+            st.markdown(
+                f"**{escape_markdown(event['event_name'])}** ({format_date(event['date'])})  \n"
+                f"{escape_markdown(pick.why)}  \n**Watch out:** {escape_markdown(pick.watch_out)}"
+            )
+        st.caption("Written by AI. Check the event's own page before you register.")
 
 
 def events_table(events: pd.DataFrame) -> None:
@@ -126,6 +148,7 @@ if suggestions:
     for column, suggestion in zip(st.columns(3), suggestions):
         with column:
             suggestion_card(suggestion)
+    ai_advice(suggest_events(filtered, records, profile, limit=8, per_distance=3), profile)
 else:
     st.info(
         "Nothing to suggest from these events. Suggestions leave out closed and waitlisted "
