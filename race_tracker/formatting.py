@@ -65,6 +65,14 @@ def join_words(parts: list[str]) -> str:
     return f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
+def plain_text(text: str) -> str:
+    """Remove Markdown and extra spacing from AI text, so the pages control the layout."""
+    lines = [re.sub(r"^\s*(?:#{1,6}|>|[-*•]|\d+\.)\s+", "", line) for line in text.splitlines()]
+    text = " ".join(" ".join(lines).split())
+    text = re.sub(r"\*\*|__|`", "", text)
+    return re.sub(r"(?<!\w)([*_])(\S(?:[^*_]*\S)?)\1(?!\w)", r"\2", text)
+
+
 def escape_markdown(text: str) -> str:
     """Escape text from the CSV files or profile so Streamlit shows it literally."""
     return re.sub(r"([\\`*_{}\[\]()#+\-.!|~$:<>])", r"\\\1", str(text))

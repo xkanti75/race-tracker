@@ -7,7 +7,7 @@ import pytest
 from race_tracker import ai
 from race_tracker.ai import (
     AIError, EventAdvice, EventPick, Pattern, RaceAnalysis, advise_events, analyze_races,
-    event_payload, race_names, race_payload,
+    event_payload, race_payload, supporting_races,
 )
 from race_tracker.metrics import personal_records
 from race_tracker.profile import default_profile
@@ -73,6 +73,12 @@ def test_unknown_and_repeated_picks_are_dropped(two_events, reply):
         advise_events(two_events)
 
 
-def test_race_names_ignore_unknown_ids(races):
+def test_supporting_races_ignore_unknown_ids(races):
     payload = race_payload(races({}), PROFILE, TODAY)
-    assert race_names(Pattern(title="t", detail="d", race_ids=[1, 7, 1]), payload) == ["Test 5K (2025)"]
+    found = supporting_races(Pattern(title="t", detail="d", race_ids=[1, 7, 1]), payload)
+    assert [race["name"] for race in found] == ["Test 5K"]
+
+
+def test_answers_are_cleaned_of_markdown():
+    pattern = Pattern(title="**Heat** slows you", detail="- First\n- *Second*  point", race_ids=[])
+    assert (pattern.title, pattern.detail) == ("Heat slows you", "First Second point")

@@ -4,6 +4,7 @@ from datetime import date
 
 import streamlit as st
 
+from race_tracker.ai_providers import active_provider
 from race_tracker.formatting import escape_markdown
 from race_tracker.profile import age_group, is_blank
 from race_tracker.ui import get_profile
@@ -11,18 +12,28 @@ from race_tracker.ui import get_profile
 st.set_page_config(page_title="Race Tracker", page_icon=":material/directions_run:", layout="wide")
 
 profile_page = st.Page("views/profile.py", title="Profile", icon=":material/person:")
-page = st.navigation(
-    [
-        st.Page("views/pr_board.py", title="PR Board", icon=":material/trophy:", default=True),
-        st.Page("views/progress.py", title="Progress", icon=":material/trending_up:"),
-        st.Page("views/upcoming.py", title="Upcoming Events", icon=":material/event:"),
-        profile_page,
-    ]
+analysis_page = st.Page(
+    "views/analysis.py", title="Race Analysis", icon=":material/auto_awesome:"
 )
+pages = [
+    st.Page("views/pr_board.py", title="PR Board", icon=":material/trophy:", default=True),
+    st.Page("views/progress.py", title="Progress", icon=":material/trending_up:"),
+    analysis_page,
+    st.Page("views/upcoming.py", title="Upcoming Events", icon=":material/event:"),
+    profile_page,
+]
+# The built-in menu cannot gray out a page, so it is hidden and drawn below with page links.
+page = st.navigation(pages, position="hidden")
 
 profile = get_profile()
 
 with st.sidebar:
+    for item in pages:
+        locked = item == analysis_page and active_provider() is None
+        st.page_link(
+            item, disabled=locked, width="stretch",
+            help="Add an API key to the .env file to use this page." if locked else None,
+        )
     with st.container(border=True):
         st.markdown(f"**{escape_markdown(profile['name'] or 'Runner')}**")
         details = [

@@ -31,7 +31,7 @@ Built with Python 3.12, [Streamlit](https://streamlit.io/), pandas, NumPy and Pl
 - Your age group, BMI and heart rate zones, calculated for you
 
 **AI (optional)**
-- **Analyze my races**, on the Progress page, looks for patterns in your results and race notes
+- **Analyze my races**, on the Race Analysis page, looks for patterns in your results and race notes. The page is grayed out in the menu until you add an API key
 - **Get AI advice**, on the Upcoming Events page, compares your best-matching events and explains the trade-offs
 - The app does the calculations and filtering, and the AI can recommend only events from your list
 
@@ -47,6 +47,7 @@ race-tracker/
 ├── views/                   # One file per page
 │   ├── pr_board.py
 │   ├── progress.py
+│   ├── analysis.py
 │   ├── upcoming.py
 │   └── profile.py
 ├── race_tracker/            # App logic
@@ -166,7 +167,7 @@ The easiest way to change this file is the Profile page. If it is missing, the a
 
 ## Environment variables
 
-All of these are optional. The app runs without them, with the AI buttons turned off.
+All of these are optional. Without an API key, the Race Analysis page is grayed out in the menu and the AI advice button is turned off.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -218,7 +219,7 @@ Nothing is sent until you click a button. Each click is one request, and the ans
 
 | Button | Sent to the AI service |
 | --- | --- |
-| Analyze my races | The races shown, including your notes, plus your age, weekly mileage and goal times |
+| Analyze my races | The races for the distances you choose, including your notes, plus your age, weekly mileage and goal times |
 | Get AI advice | Up to eight matching events and your PRs at those distances, plus your age, weekly mileage, goal times, and preferred distances and states |
 
 Your name, date of birth, sex, height, weight and heart rate are never sent.

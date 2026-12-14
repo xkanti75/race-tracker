@@ -104,4 +104,6 @@ def ai_answer(
                 answers[key] = ask(payload)
         except AIError as error:
             st.warning(str(error), icon=":material/warning:")
+        else:
+            st.rerun()  # updates the button label, which is drawn before the answer
     return answers.get(key)

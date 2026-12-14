@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from race_tracker.formatting import format_pace, format_time, parse_finish_time, parse_hms
+from race_tracker.formatting import format_pace, format_time, parse_finish_time, parse_hms, plain_text
 from race_tracker.metrics import (
     insights, months_between, next_race, pace_by_course, pace_by_temperature, personal_records,
     predict_finish, rank_by_age,
@@ -99,3 +99,17 @@ def test_slowest_course_is_relative_to_distance(races):
 
 def test_single_race_has_no_insights(races):
     assert insights(races({}), "miles") == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("## Title\n\n1. One\n2. Two", "Title One Two"),
+        ("Run `easy` and __slow__", "Run easy and slow"),
+        ("*Really* good, _truly_", "Really good, truly"),
+        ("Ran 2 * 3 miles in 1:51:00 (-0:30) for $40", "Ran 2 * 3 miles in 1:51:00 (-0:30) for $40"),
+        ("2025 was your best year. 10K pace held.", "2025 was your best year. 10K pace held."),
+    ],
+)
+def test_plain_text(text, expected):
+    assert plain_text(text) == expected

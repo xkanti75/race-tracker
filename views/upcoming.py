@@ -72,15 +72,16 @@ def ai_advice(candidates: list[Suggestion], profile: dict) -> None:
     )
     if not advice:
         return
-    with st.container(border=True):
-        st.markdown(f"**AI advice**  \n{escape_markdown(advice.summary)}")
-        for pick in advice.picks:
-            event = candidates[pick.event_id - 1].event
-            st.markdown(
-                f"**{escape_markdown(event['event_name'])}** ({format_date(event['date'])})  \n"
-                f"{escape_markdown(pick.why)}  \n**Watch out:** {escape_markdown(pick.watch_out)}"
-            )
-        st.caption("Written by AI. Check the event's own page before you register.")
+    st.markdown("#### AI advice")
+    st.markdown(escape_markdown(advice.summary))
+    for column, pick in zip(st.columns(3), advice.picks):
+        event = candidates[pick.event_id - 1].event
+        with column, st.container(border=True, height="stretch"):
+            st.markdown(f"**{escape_markdown(event['event_name'])}**")
+            st.caption(f"{format_date(event['date'])} · {event['distance']}")
+            st.markdown(escape_markdown(pick.why))
+            st.markdown(f"**Watch out:** {escape_markdown(pick.watch_out)}")
+    st.caption("Written by AI. Check the event's own page before you register.")
 
 
 def events_table(events: pd.DataFrame) -> None:
