@@ -1,0 +1,10 @@
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f6f8"
+textColor = "#191919"
+
+[browser]
+# The profile holds personal data, so nothing is sent to Streamlit.
+gatherUsageStats = false

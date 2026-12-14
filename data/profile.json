@@ -1,0 +1,27 @@
+{
+  "name": "Alex Rivera",
+  "date_of_birth": "1986-06-14",
+  "sex": "Male",
+  "height_ft": 5,
+  "height_in": 10,
+  "weight_lb": 168,
+  "resting_hr": 56,
+  "max_hr": null,
+  "weekly_mileage": 20,
+  "units": "miles",
+  "preferred_distances": [
+    "10K",
+    "Half Marathon"
+  ],
+  "preferred_states": [
+    "CA",
+    "OR"
+  ],
+  "max_entry_fee": 150,
+  "goal_times": {
+    "5K": "0:23:00",
+    "10K": "0:48:30",
+    "Half Marathon": "1:48:00",
+    "Marathon": "3:50:00"
+  }
+}
