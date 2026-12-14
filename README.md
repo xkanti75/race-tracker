@@ -202,11 +202,11 @@ Keys set in your terminal are used only if `.env` has none. For every other vari
 
 ### Choose a model
 
-Leave the model lines in `.env` blank to use the defaults. To choose another, put its name on the line for your service, for example `CLAUDE_MODEL=claude-sonnet-5-5`.
+Leave the model lines in `.env` blank to use the defaults, which are medium-cost models. To choose another, put its name on the line for your service, for example `CLAUDE_MODEL=claude-opus-5-5`.
 
 | Service | Setting | Default | Other options |
 | --- | --- | --- | --- |
-| Claude | `CLAUDE_MODEL` | `claude-opus-5-5` | `claude-sonnet-5-5` (costs less), `claude-haiku-5-5` (cheapest) |
+| Claude | `CLAUDE_MODEL` | `claude-sonnet-5-5` | `claude-opus-5-5` (most capable), `claude-haiku-5-5` (cheapest) |
 | OpenAI | `OPENAI_MODEL` | `gpt-6.1-terra` | `gpt-6.3-astra` (most capable), `gpt-6.2-sol` (everyday), `gpt-6-luna` (cheapest) |
 | Grok | `GROK_MODEL` | `grok-4.7` | `grok-4.6` (previous version) |
 

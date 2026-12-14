@@ -160,6 +160,7 @@ def test_request_and_answer(server, write_env, name):
     assert body["model"] == provider.default_model
     if name == "Claude":
         assert path.endswith("/messages") and body["system"] == "instructions"
+        assert body["output_config"]["effort"] == "medium"
         assert body["max_tokens"] == ai_providers.MAX_OUTPUT_TOKENS
     else:
         assert path.endswith("/responses") and body["instructions"] == "instructions"

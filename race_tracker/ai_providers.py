@@ -47,6 +47,7 @@ def _send_claude(
             max_tokens=MAX_OUTPUT_TOKENS,
             system=instructions,
             messages=[{"role": "user", "content": data}],
+            output_config={"effort": "medium"},  # Sonnet's own default is high
             output_format=answer_type,
         )
     return None if response.stop_reason == "refusal" else response.parsed_output
@@ -69,7 +70,7 @@ def _send_openai(
 
 
 PROVIDERS = [
-    Provider("Claude", "ANTHROPIC_API_KEY", "CLAUDE_MODEL", "claude-opus-5-5", _send_claude),
+    Provider("Claude", "ANTHROPIC_API_KEY", "CLAUDE_MODEL", "claude-sonnet-5-5", _send_claude),
     Provider("OpenAI", "OPENAI_API_KEY", "OPENAI_MODEL", "gpt-6.1-terra", _send_openai),
     Provider(
         "Grok", "XAI_API_KEY", "GROK_MODEL", "grok-4.7", _send_openai,
